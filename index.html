@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7ff">
+  <link rel="icon" href="data:,">
+  <title>Playday — games &amp; search</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #19223c;
+      --muted: #68738e;
+      --paper: #fff;
+      --bg: #f5f7ff;
+      --line: #e5e9f4;
+      --blue: #5569ef;
+      --blue-dark: #4053d5;
+      --mint: #dbf7e9;
+      --shadow: 0 14px 34px #28365d12;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 12% 0%, #e6eaff 0, transparent 34rem),
+        var(--bg);
+      color: var(--ink);
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1080px, calc(100% - 36px)); margin: auto; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 0;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 850; font-size: 1.25rem; letter-spacing: -.04em; }
+    .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; background: var(--blue); color: white; font-size: 21px; box-shadow: 0 6px 14px #5569ef44; }
+    .badge { display: inline-flex; align-items: center; gap: 7px; color: #287c52; background: #e6f8ed; border: 1px solid #c9eed8; border-radius: 999px; padding: 7px 12px; font-size: .82rem; font-weight: 750; white-space: nowrap; }
+    .hero { padding: 47px 0 29px; text-align: center; }
+    .eyebrow { color: var(--blue); font-size: .8rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 9px 0 10px; font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 1.02; letter-spacing: -.065em; }
+    .hero p { max-width: 590px; margin: 0 auto 24px; color: var(--muted); font-size: 1.08rem; }
+    .search {
+      display: flex; gap: 8px; align-items: center; max-width: 660px; margin: auto; padding: 7px;
+      border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow);
+    }
+    .search-icon { padding-left: 11px; color: var(--muted); font-size: 1.2rem; }
+    .search input { min-width: 0; flex: 1; border: 0; outline: 0; padding: 10px 2px; color: var(--ink); background: transparent; }
+    .search select { max-width: 142px; border: 0; border-left: 1px solid var(--line); outline: 0; padding: 9px 9px 9px 12px; color: var(--muted); background: white; }
+    .search button, .primary {
+      border: 0; border-radius: 12px; padding: 10px 17px; color: white; background: var(--blue); font-weight: 750;
+    }
+    .search button:hover, .primary:hover { background: var(--blue-dark); }
+    .search-note { margin-top: 10px !important; margin-bottom: 0 !important; font-size: .82rem !important; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 36px 0 14px; }
+    h2 { margin: 0; font-size: 1.45rem; letter-spacing: -.04em; }
+    .section-head p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+    .game-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .game-card {
+      display: flex; min-height: 181px; flex-direction: column; align-items: flex-start; text-align: left; gap: 8px;
+      padding: 18px; color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+      border-radius: 18px; box-shadow: 0 5px 16px #28365d08; transition: transform .16s, box-shadow .16s, border-color .16s;
+    }
+    .game-card:hover { transform: translateY(-3px); border-color: #c7ceff; box-shadow: var(--shadow); }
+    .game-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; font-size: 1.75rem; }
+    .game-card strong { font-size: 1.05rem; }
+    .game-card span:last-child { color: var(--muted); font-size: .85rem; }
+    .lavender { background: #eeedff; } .peach { background: #fff0e4; } .green { background: #e5f8ed; } .yellow { background: #fff6d8; }
+    .panel {
+      margin: 24px 0 50px; padding: 22px; border-radius: 20px; border: 1px solid var(--line);
+      background: var(--paper); box-shadow: var(--shadow);
+    }
+    .panel-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .panel-top h2 { display: flex; align-items: center; gap: 9px; }
+    .quiet-button { border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; color: var(--muted); background: white; font-weight: 650; }
+    .game-stage { min-height: 300px; display: grid; place-items: center; padding: 14px; border-radius: 16px; background: #f7f8fd; }
+    .game-content { width: min(100%, 510px); text-align: center; }
+    .game-message { min-height: 26px; margin: 8px 0 12px; color: var(--muted); font-weight: 650; }
+    .game-help { margin: 14px 0 0; color: var(--muted); font-size: .86rem; }
+    .snake-canvas { display: block; width: min(100%, 360px); height: auto; margin: auto; border-radius: 12px; background: #15233d; touch-action: none; }
+    .game-toolbar { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .secondary { border: 1px solid var(--line); border-radius: 10px; padding: 8px 13px; color: var(--ink); background: white; font-weight: 700; }
+    .score { padding: 7px 12px; color: #4555ca; background: #eceeff; border-radius: 10px; font-weight: 800; }
+    .grid2048 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 350px); padding: 9px; margin: auto; border-radius: 14px; background: #b8ae9f; touch-action: none; }
+    .tile { display: grid; place-items: center; aspect-ratio: 1; border-radius: 9px; background: #d8d1c5; color: #776e62; font-size: clamp(1.2rem, 5vw, 1.8rem); font-weight: 850; }
+    .tile[data-value="2"] { background: #eee8df; } .tile[data-value="4"] { background: #ede2cb; }
+    .tile[data-value="8"] { background: #f3ae73; color: white; } .tile[data-value="16"] { background: #f4875c; color: white; }
+    .tile[data-value="32"], .tile[data-value="64"] { background: #ed6850; color: white; }
+    .tile[data-value="128"], .tile[data-value="256"], .tile[data-value="512"], .tile[data-value="1024"], .tile[data-value="2048"] { background: #e7be54; color: white; font-size: clamp(1rem, 4vw, 1.5rem); }
+    .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; width: min(100%, 370px); margin: auto; }
+    .memory-card { display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 12px; background: #e9ebff; color: #5867de; font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 800; }
+    .memory-card.flipped, .memory-card.matched { background: white; box-shadow: inset 0 0 0 2px #c8ceff; }
+    .memory-card.matched { background: #e4f8ec; box-shadow: inset 0 0 0 2px #b7e8c9; }
+    .ttt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 300px); margin: auto; }
+    .ttt-cell { display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 14px; background: #e9ebff; color: var(--blue); font-size: 2.6rem; font-weight: 850; }
+    .ttt-cell[data-mark="O"] { color: #ef885f; }
+    .howto { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 15px; }
+    .tip { padding: 13px; border-radius: 13px; background: #f7f8fd; color: var(--muted); font-size: .87rem; }
+    .tip strong { display: block; margin-bottom: 3px; color: var(--ink); }
+    footer { padding: 0 0 28px; color: var(--muted); text-align: center; font-size: .82rem; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 760px) { .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero { padding-top: 28px; } }
+    @media (max-width: 480px) {
+      .shell { width: min(100% - 24px, 1080px); }
+      header { padding: 15px 0; } .badge { font-size: .72rem; padding: 6px 9px; }
+      .hero p { font-size: 1rem; } .search { gap: 4px; border-radius: 14px; }
+      .search select { max-width: 106px; padding-left: 6px; font-size: .82rem; }
+      .search button { padding: 9px 11px; }
+      .game-card { min-height: 158px; padding: 14px; }
+      .panel { padding: 13px; margin-bottom: 35px; } .game-stage { min-height: 260px; padding: 10px; }
+      .howto { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="brand" href="#" aria-label="Playday home"><span class="brand-mark" aria-hidden="true">▶</span>playday</a>
+      <span class="badge"><span aria-hidden="true">✓</span> No ads. No downloads.</span>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="welcome">
+        <div class="eyebrow">A little fun, right in your browser</div>
+        <h1 id="welcome">Ready, set, play!</h1>
+        <p>Pick a quick game or search the web. Everything here works right in your browser—no app to install.</p>
+        <form class="search" id="search-form" role="search">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <label class="sr-only" for="search-query">Search the web</label>
+          <input id="search-query" name="q" placeholder="What do you want to look up?" autocomplete="off">
+          <label class="sr-only" for="search-engine">Choose a search engine</label>
+          <select id="search-engine" aria-label="Search engine">
+            <option value="https://www.google.com/search?q=">Google</option>
+            <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
+            <option value="https://www.bing.com/search?q=">Bing</option>
+          </select>
+          <button type="submit">Search</button>
+        </form>
+        <p class="search-note">Choose Google, DuckDuckGo, or Bing, then press Search.</p>
+      </section>
+
+      <section aria-labelledby="games-title">
+        <div class="section-head">
+          <div><h2 id="games-title">Choose a game</h2><p>Tap a game to start playing.</p></div>
+        </div>
+        <div class="game-grid">
+          <button class="game-card" data-game="snake"><span class="game-icon green" aria-hidden="true">🐍</span><strong>Snake</strong><span>Eat dots. Don't bump!</span></button>
+          <button class="game-card" data-game="2048"><span class="game-icon lavender" aria-hidden="true">🔢</span><strong>2048</strong><span>Slide tiles to add them.</span></button>
+          <button class="game-card" data-game="memory"><span class="game-icon peach" aria-hidden="true">🧠</span><strong>Memory Match</strong><span>Find all the matching pairs.</span></button>
+          <button class="game-card" data-game="tictactoe"><span class="game-icon yellow" aria-hidden="true">⭕</span><strong>Tic-Tac-Toe</strong><span>Can you beat the computer?</span></button>
+        </div>
+      </section>
+
+      <section class="panel" id="game-panel" aria-live="polite" hidden>
+        <div class="panel-top">
+          <h2><span id="panel-icon" aria-hidden="true">🎮</span><span id="panel-title">Game</span></h2>
+          <button class="quiet-button" id="close-game" type="button">Close</button>
+        </div>
+        <div class="game-stage" id="game-stage"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="how-title">
+        <div class="panel-top"><h2 id="how-title">How to play</h2></div>
+        <div class="howto">
+          <div class="tip"><strong>1. Pick a game</strong>Click one of the game cards above.</div>
+          <div class="tip"><strong>2. Use keys or tap</strong>Every game has simple controls and instructions.</div>
+          <div class="tip"><strong>3. Search, too</strong>Pick a search engine and look something up anytime.</div>
+        </div>
+      </section>
+    </main>
+    <footer>Made for quick fun in your browser. Follow your school's rules when you're online.</footer>
+  </div>
+  <script>
+    (() => {
+      const panel = document.querySelector("#game-panel");
+      const stage = document.querySelector("#game-stage");
+      const title = document.querySelector("#panel-title");
+      const icon = document.querySelector("#panel-icon");
+      const searchForm = document.querySelector("#search-form");
+      let cleanupGame = () => {};
+      let snakeTimer = null;
+      const titles = { snake: ["Snake", "🐍"], "2048": ["2048", "🔢"], memory: ["Memory Match", "🧠"], tictactoe: ["Tic-Tac-Toe", "⭕"] };
+
+      searchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const query = document.querySelector("#search-query").value.trim();
+        if (!query) {
+          document.querySelector("#search-query").focus();
+          return;
+        }
+        const base = document.querySelector("#search-engine").value;
+        window.open(base + encodeURIComponent(query), "_blank", "noopener,noreferrer");
+      });
+
+      function openGame(name) {
+        cleanupGame();
+        if (snakeTimer) clearInterval(snakeTimer);
+        snakeTimer = null;
+        panel.hidden = false;
+        title.textContent = titles[name][0];
+        icon.textContent = titles[name][1];
+        if (name === "snake") startSnake();
+        if (name === "2048") start2048();
+        if (name === "memory") startMemory();
+        if (name === "tictactoe") startTicTacToe();
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      document.querySelectorAll(".game-card").forEach((button) => button.addEventListener("click", () => openGame(button.dataset.game)));
+      document.querySelector("#close-game").addEventListener("click", () => {
+        cleanupGame();
+        if (snakeTimer) clearInterval(snakeTimer);
+        snakeTimer = null;
+        panel.hidden = true;
+        stage.replaceChildren();
+      });
+
+      function startSnake() {
+        stage.innerHTML = `<div class="game-content"><div class="game-message" id="snake-message">Score: <span id="snake-score">0</span> · Press an arrow key to start</div><canvas class="snake-canvas" id="snake-board" width="360" height="360" role="img" aria-label="Snake game board"></canvas><div class="game-toolbar"><button class="secondary" id="snake-restart">New game</button></div><p class="game-help">Use the arrow keys to guide the snake. On a touchscreen, swipe the board.</p></div>`;
+        const canvas = document.querySelector("#snake-board");
+        const ctx = canvas.getContext("2d");
+        const cells = 18, size = canvas.width / cells;
+        let snake, food, direction, nextDirection, score, running, over, touchStart;
+        function reset() {
+          snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
+          direction = { x: 1, y: 0 }; nextDirection = direction; score = 0; running = false; over = false;
+          placeFood(); updateMessage(); draw();
+        }
+        function placeFood() {
+          do { food = { x: Math.floor(Math.random() * cells), y: Math.floor(Math.random() * cells) }; }
+          while (snake.some((part) => part.x === food.x && part.y === food.y));
+        }
+        function updateMessage() {
+          const message = document.querySelector("#snake-message");
+          if (!message) return;
+          message.innerHTML = `Score: <span id="snake-score">${score}</span> · ${over ? "Game over! Press New game to try again." : running ? "Keep going!" : "Press an arrow key to start"}`;
+        }
+        function draw() {
+          ctx.fillStyle = "#15233d"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#ffce68"; ctx.beginPath(); ctx.arc((food.x + .5) * size, (food.y + .5) * size, size * .34, 0, Math.PI * 2); ctx.fill();
+          snake.forEach((part, index) => {
+            ctx.fillStyle = index === 0 ? "#9aefbd" : "#55c98c";
+            ctx.beginPath(); ctx.roundRect(part.x * size + 2, part.y * size + 2, size - 4, size - 4, 5); ctx.fill();
+          });
+        }
+        function tick() {
+          if (!running || over) return;
+          direction = nextDirection;
+          const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+          const eating = head.x === food.x && head.y === food.y;
+          if (head.x < 0 || head.x >= cells || head.y < 0 || head.y >= cells ||
+              snake.slice(0, eating ? undefined : -1).some((part) => part.x === head.x && part.y === head.y)) {
+            over = true; running = false; updateMessage(); return;
+          }
+          snake.unshift(head);
+          if (eating) { score++; placeFood(); } else snake.pop();
+          updateMessage(); draw();
+        }
+        function setDirection(x, y) {
+          if (over) return;
+          if (x !== -direction.x || y !== -direction.y) nextDirection = { x, y };
+          running = true;
+          updateMessage();
+        }
+        function keydown(event) {
+          const map = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+          if (map[event.key]) { event.preventDefault(); setDirection(...map[event.key]); }
+        }
+        function pointerDown(event) { touchStart = { x: event.clientX, y: event.clientY }; }
+        function pointerUp(event) {
+          if (!touchStart) return;
+          const dx = event.clientX - touchStart.x, dy = event.clientY - touchStart.y;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) > 15) setDirection(Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0, Math.abs(dy) >= Math.abs(dx) ? Math.sign(dy) : 0);
+          touchStart = null;
+        }
+        document.addEventListener("keydown", keydown);
+        canvas.addEventListener("pointerdown", pointerDown);
+        canvas.addEventListener("pointerup", pointerUp);
+        document.querySelector("#snake-restart").addEventListener("click", reset);
+        cleanupGame = () => { document.removeEventListener("keydown", keydown); canvas.removeEventListener("pointerdown", pointerDown); canvas.removeEventListener("pointerup", pointerUp); };
+        reset();
+        snakeTimer = setInterval(tick, 145);
+      }
+
+      function start2048() {
+        stage.innerHTML = `<div class="game-content"><div class="game-message" id="merge-message">Join matching numbers and make 2048!</div><div class="grid2048" id="merge-board" role="grid" aria-label="2048 game board"></div><div class="game-toolbar"><span class="score">Score: <span id="merge-score">0</span></span><button class="secondary" id="merge-restart">New game</button></div><p class="game-help">Use the arrow keys or swipe to slide every tile. Matching numbers join together.</p></div>`;
+        const board = document.querySelector("#merge-board");
+        let cells = Array(16).fill(0), score = 0, touchStart;
+        function addTile() {
+          const empty = cells.map((value, index) => value ? -1 : index).filter((index) => index >= 0);
+          if (empty.length) cells[empty[Math.floor(Math.random() * empty.length)]] = Math.random() < .9 ? 2 : 4;
+        }
+        function render() {
+          board.innerHTML = cells.map((value, index) => `<div class="tile" role="gridcell" aria-label="${value || "empty"}" data-value="${value}">${value || ""}</div>`).join("");
+          document.querySelector("#merge-score").textContent = score;
+        }
+        function move(direction) {
+          const old = cells.slice();
+          for (let line = 0; line < 4; line++) {
+            const indexes = Array.from({ length: 4 }, (_, step) => {
+              if (direction === "left") return line * 4 + step;
+              if (direction === "right") return line * 4 + (3 - step);
+              if (direction === "up") return step * 4 + line;
+              return (3 - step) * 4 + line;
+            });
+            const values = indexes.map((index) => cells[index]).filter(Boolean);
+            for (let i = 0; i < values.length - 1; i++) {
+              if (values[i] === values[i + 1]) {
+                values[i] *= 2; score += values[i]; values.splice(i + 1, 1);
+              }
+            }
+            while (values.length < 4) values.push(0);
+            indexes.forEach((index, position) => { cells[index] = values[position]; });
+          }
+          if (cells.some((value, index) => value !== old[index])) {
+            addTile(); render();
+            if (cells.includes(2048)) document.querySelector("#merge-message").textContent = "You made 2048! Keep playing or start a new game.";
+          }
+          const canMerge = cells.some((value, index) => value &&
+            ((index % 4 < 3 && value === cells[index + 1]) || (index < 12 && value === cells[index + 4])));
+          if (!cells.includes(0) && !canMerge && !cells.includes(2048)) {
+            document.querySelector("#merge-message").textContent = "No more moves. Start a new game and try again!";
+          }
+        }
+        function keydown(event) {
+          const directions = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+          if (directions[event.key]) { event.preventDefault(); move(directions[event.key]); }
+        }
+        function pointerDown(event) { touchStart = { x: event.clientX, y: event.clientY }; }
+        function pointerUp(event) {
+          if (!touchStart) return;
+          const dx = event.clientX - touchStart.x, dy = event.clientY - touchStart.y;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) > 25) move(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "right" : "left" : dy > 0 ? "down" : "up");
+          touchStart = null;
+        }
+        document.addEventListener("keydown", keydown);
+        board.addEventListener("pointerdown", pointerDown);
+        board.addEventListener("pointerup", pointerUp);
+        document.querySelector("#merge-restart").addEventListener("click", () => { cells = Array(16).fill(0); score = 0; document.querySelector("#merge-message").textContent = "Join matching numbers and make 2048!"; addTile(); addTile(); render(); });
+        cleanupGame = () => { document.removeEventListener("keydown", keydown); board.removeEventListener("pointerdown", pointerDown); board.removeEventListener("pointerup", pointerUp); };
+        addTile(); addTile(); render();
+      }
+
+      function startMemory() {
+        stage.innerHTML = `<div class="game-content"><div class="game-message" id="memory-message">Find all 6 matching pairs.</div><div class="memory-grid" id="memory-board"></div><div class="game-toolbar"><span class="score">Moves: <span id="memory-moves">0</span></span><button class="secondary" id="memory-restart">New game</button></div><p class="game-help">Click or tap two cards to see if they match.</p></div>`;
+        const board = document.querySelector("#memory-board");
+        const faces = ["🍓", "🐸", "⭐", "🚀", "🍋", "🐳"];
+        let cards, first, locked, moves, matched;
+        function reset() {
+          cards = [...faces, ...faces].map((face, id) => ({ face, id })).sort(() => Math.random() - .5);
+          first = null; locked = false; moves = 0; matched = 0;
+          document.querySelector("#memory-message").textContent = "Find all 6 matching pairs.";
+          render();
+        }
+        function render() {
+          board.innerHTML = cards.map((card, index) => `<button class="memory-card${card.open ? " flipped" : ""}${card.done ? " matched" : ""}" data-index="${index}" aria-label="${card.open || card.done ? card.face : "Hidden card"}">${card.open || card.done ? card.face : "?"}</button>`).join("");
+          document.querySelector("#memory-moves").textContent = moves;
+          board.querySelectorAll(".memory-card").forEach((button) => button.addEventListener("click", () => flip(Number(button.dataset.index))));
+        }
+        function flip(index) {
+          const card = cards[index];
+          if (locked || card.open || card.done) return;
+          card.open = true;
+          if (first === null) first = index;
+          else {
+            moves++;
+            const firstCard = cards[first];
+            if (firstCard.face === card.face) {
+              firstCard.done = true; card.done = true; first = null; matched++;
+              if (matched === faces.length) document.querySelector("#memory-message").textContent = `You found every pair in ${moves} moves. Nice job!`;
+            } else {
+              locked = true;
+              const second = index, previous = first; first = null;
+              render();
+              window.setTimeout(() => { cards[previous].open = false; cards[second].open = false; locked = false; render(); }, 650);
+              return;
+            }
+          }
+          render();
+        }
+        document.querySelector("#memory-restart").addEventListener("click", reset);
+        cleanupGame = () => {};
+        reset();
+      }
+
+      function startTicTacToe() {
+        stage.innerHTML = `<div class="game-content"><div class="game-message" id="ttt-message">Your turn! You are X.</div><div class="ttt-grid" id="ttt-board" role="grid" aria-label="Tic-Tac-Toe board"></div><div class="game-toolbar"><button class="secondary" id="ttt-restart">New game</button></div><p class="game-help">Get 3 Xs in a row before the computer gets 3 Os.</p></div>`;
+        const board = document.querySelector("#ttt-board");
+        let cells = Array(9).fill(""), finished = false, timer;
+        const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        function winner(mark) { return wins.some((line) => line.every((index) => cells[index] === mark)); }
+        function render() {
+          board.innerHTML = cells.map((mark, index) => `<button class="ttt-cell" role="gridcell" data-mark="${mark}" data-index="${index}" aria-label="Square ${index + 1}${mark ? `, ${mark}` : ", empty"}">${mark}</button>`).join("");
+          board.querySelectorAll(".ttt-cell").forEach((button) => button.addEventListener("click", () => play(Number(button.dataset.index))));
+        }
+        function play(index) {
+          if (finished || cells[index]) return;
+          cells[index] = "X"; render();
+          if (winner("X")) { finished = true; document.querySelector("#ttt-message").textContent = "You win! Great game."; return; }
+          if (cells.every(Boolean)) { finished = true; document.querySelector("#ttt-message").textContent = "It's a tie! Try again."; return; }
+          document.querySelector("#ttt-message").textContent = "Computer is thinking…";
+          timer = window.setTimeout(() => {
+            if (finished) return;
+            let choice = -1;
+            for (const mark of ["O", "X"]) {
+              for (const line of wins) {
+                const open = line.filter((i) => !cells[i]);
+                if (line.filter((i) => cells[i] === mark).length === 2 && open.length === 1) { choice = open[0]; break; }
+              }
+              if (choice !== -1) break;
+            }
+            if (choice < 0 && !cells[4]) choice = 4;
+            if (choice < 0) {
+              const available = cells.map((value, i) => value ? -1 : i).filter((i) => i >= 0);
+              choice = available[Math.floor(Math.random() * available.length)];
+            }
+            cells[choice] = "O"; render();
+            if (winner("O")) { finished = true; document.querySelector("#ttt-message").textContent = "The computer wins this time. Try again!"; }
+            else if (cells.every(Boolean)) { finished = true; document.querySelector("#ttt-message").textContent = "It's a tie! Try again."; }
+            else document.querySelector("#ttt-message").textContent = "Your turn! You are X.";
+          }, 300);
+        }
+        document.querySelector("#ttt-restart").addEventListener("click", () => { window.clearTimeout(timer); cells = Array(9).fill(""); finished = false; document.querySelector("#ttt-message").textContent = "Your turn! You are X."; render(); });
+        cleanupGame = () => window.clearTimeout(timer);
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>
