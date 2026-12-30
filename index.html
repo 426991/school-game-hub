@@ -111,6 +111,19 @@
     .chess-square.in-check { background-image: radial-gradient(circle, #f04e4eaa 0%, #f04e4e44 65%, transparent 70%); }
     .chess-toolbar { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
     .chess-mode { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--ink); background: white; font-weight: 700; }
+    .football-scoreboard { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 0 auto 13px; }
+    .football-team { min-width: 90px; padding: 10px 14px; border-radius: 12px; background: white; }
+    .football-team strong { display: block; font-size: .82rem; color: var(--muted); }
+    .football-team span { display: block; font-size: 1.7rem; font-weight: 850; }
+    .football-vs { color: var(--muted); font-weight: 800; }
+    .football-field { width: min(100%, 440px); margin: auto; padding: 13px; border-radius: 14px; color: white; background: repeating-linear-gradient(90deg, #337c54 0, #337c54 9%, #3b895e 9%, #3b895e 18%); }
+    .football-field-label { font-weight: 750; }
+    .field-track { height: 12px; margin-top: 10px; overflow: hidden; border-radius: 99px; background: #ffffff55; }
+    .field-progress { height: 100%; width: 25%; border-radius: inherit; background: #ffdc65; transition: width .2s ease; }
+    .football-buttons { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+    .football-buttons .primary, .football-buttons .secondary { min-width: 110px; }
+    .football-buttons button:disabled { cursor: not-allowed; opacity: .48; }
+    .football-stats { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; margin-top: 13px; }
     .howto { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 15px; }
     .tip { padding: 13px; border-radius: 13px; background: #f7f8fd; color: var(--muted); font-size: .87rem; }
     .tip strong { display: block; margin-bottom: 3px; color: var(--ink); }
@@ -167,6 +180,7 @@
           <button class="game-card" data-game="memory"><span class="game-icon peach" aria-hidden="true">🧠</span><strong>Memory Match</strong><span>Find all the matching pairs.</span></button>
           <button class="game-card" data-game="tictactoe"><span class="game-icon yellow" aria-hidden="true">⭕</span><strong>Tic-Tac-Toe</strong><span>Can you beat the computer?</span></button>
           <button class="game-card" data-game="chess"><span class="game-icon lavender" aria-hidden="true">♟️</span><strong>Chess</strong><span>Play a friend on the same screen.</span></button>
+          <button class="game-card" data-game="football"><span class="game-icon green" aria-hidden="true">🏈</span><strong>Touchdown Tactics</strong><span>Call plays and lead your team.</span></button>
         </div>
       </section>
 
@@ -198,7 +212,7 @@
       const searchForm = document.querySelector("#search-form");
       let cleanupGame = () => {};
       let snakeTimer = null;
-      const titles = { snake: ["Snake", "🐍"], "2048": ["2048", "🔢"], memory: ["Memory Match", "🧠"], tictactoe: ["Tic-Tac-Toe", "⭕"], chess: ["Chess", "♟️"] };
+      const titles = { snake: ["Snake", "🐍"], "2048": ["2048", "🔢"], memory: ["Memory Match", "🧠"], tictactoe: ["Tic-Tac-Toe", "⭕"], chess: ["Chess", "♟️"], football: ["Touchdown Tactics", "🏈"] };
 
       searchForm.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -223,6 +237,7 @@
         if (name === "memory") startMemory();
         if (name === "tictactoe") startTicTacToe();
         if (name === "chess") startChess();
+        if (name === "football") startFootball();
         panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
       document.querySelectorAll(".game-card").forEach((button) => button.addEventListener("click", () => openGame(button.dataset.game)));
@@ -725,6 +740,138 @@
         });
         document.querySelector("#chess-restart").addEventListener("click", reset);
         cleanupGame = () => { if (aiTimer) window.clearTimeout(aiTimer); aiTimer = null; };
+        reset();
+      }
+
+      function startFootball() {
+        stage.innerHTML = `<div class="game-content"><div class="football-scoreboard" aria-label="Score"><div class="football-team"><strong>Your team</strong><span id="football-you">0</span></div><span class="football-vs">VS</span><div class="football-team"><strong>Rivals</strong><span id="football-rival">0</span></div></div><div class="game-message" id="football-message" aria-live="polite">Choose a play to start your first drive.</div><div class="football-field"><div class="football-field-label" id="football-position">Your ball at your 25-yard line</div><div class="field-track" aria-hidden="true"><div class="field-progress" id="football-progress"></div></div></div><div class="football-stats"><span class="score" id="football-down">1st &amp; 10</span><span class="score" id="football-round">Drive 1 of 4</span></div><div class="football-buttons"><button class="primary" id="football-run" type="button">🏃 Run</button><button class="primary" id="football-pass" type="button">🏈 Pass</button><button class="secondary" id="football-kick" type="button" hidden>Kick a field goal</button><button class="secondary" id="football-punt" type="button" hidden>Punt</button></div><div class="game-toolbar"><button class="secondary" id="football-new" type="button">New match</button></div><p class="game-help">Get 10 yards for a new set of downs. Score a touchdown before you run out of tries! You get four drives; the rival team's drives happen automatically.</p></div>`;
+        const yourScore = document.querySelector("#football-you");
+        const rivalScore = document.querySelector("#football-rival");
+        const status = document.querySelector("#football-message");
+        const fieldLabel = document.querySelector("#football-position");
+        const fieldProgress = document.querySelector("#football-progress");
+        const downLabel = document.querySelector("#football-down");
+        const roundLabel = document.querySelector("#football-round");
+        const runButton = document.querySelector("#football-run");
+        const passButton = document.querySelector("#football-pass");
+        const kickButton = document.querySelector("#football-kick");
+        const puntButton = document.querySelector("#football-punt");
+        let scoreForUs, scoreForThem, drive, ball, down, yardsNeeded, isOver;
+
+        function reset() {
+          scoreForUs = 0; scoreForThem = 0; drive = 1; ball = 25; down = 1; yardsNeeded = 10; isOver = false;
+          status.textContent = "Choose a play to start your first drive.";
+          render();
+        }
+        function render() {
+          yourScore.textContent = scoreForUs;
+          rivalScore.textContent = scoreForThem;
+          fieldLabel.textContent = `Your ball at your ${ball}-yard line`;
+          fieldProgress.style.width = `${ball}%`;
+          downLabel.textContent = `${["1st", "2nd", "3rd", "4th"][down - 1]} & ${yardsNeeded}`;
+          roundLabel.textContent = `Drive ${Math.min(drive, 4)} of 4`;
+          runButton.disabled = isOver;
+          passButton.disabled = isOver;
+          const canKick = !isOver && down === 4 && ball >= 50;
+          kickButton.hidden = !canKick;
+          puntButton.hidden = isOver || down !== 4;
+          puntButton.disabled = isOver;
+        }
+        function endUserDrive(result) {
+          status.textContent = result;
+          playRivalDrive();
+          drive++;
+          if (drive > 4) {
+            isOver = true;
+            const ending = scoreForUs === scoreForThem ? "It's a tie!" : scoreForUs > scoreForThem ? "You win! Great coaching!" : "The rivals win this one. Call different plays next time!";
+            status.textContent = `${ending} Final score: ${scoreForUs}–${scoreForThem}.`;
+            render();
+            return;
+          }
+          ball = 25; down = 1; yardsNeeded = 10;
+          status.textContent = `${result} The rivals took their turn. Your next drive is ready!`;
+          render();
+        }
+        function playRivalDrive() {
+          let rivalBall = 25, rivalDown = 1, rivalToGo = 10;
+          for (let turn = 0; turn < 12; turn++) {
+            const isPass = Math.random() < 0.52;
+            let gain = 0, turnover = false;
+            if (isPass) {
+              const complete = Math.random() < 0.61;
+              if (complete) gain = 4 + Math.floor(Math.random() * 14);
+              else if (Math.random() < 0.12) turnover = true;
+            } else {
+              gain = 2 + Math.floor(Math.random() * 8);
+              if (Math.random() < 0.025) turnover = true;
+            }
+            if (turnover) break;
+            rivalBall += gain;
+            if (rivalBall >= 100) { scoreForThem += 7; break; }
+            if (gain >= rivalToGo) { rivalDown = 1; rivalToGo = 10; }
+            else { rivalDown++; rivalToGo -= gain; }
+            if (rivalDown > 4) {
+              if (rivalBall >= 55 && Math.random() < 0.45) scoreForThem += 3;
+              break;
+            }
+          }
+        }
+        function playCall(kind) {
+          if (isOver) return;
+          let gain = 0;
+          if (kind === "pass") {
+            if (Math.random() < 0.64) {
+              gain = 4 + Math.floor(Math.random() * 17);
+              if (Math.random() < 0.035) {
+                endUserDrive("Oh no, intercepted! The rivals took the ball.");
+                return;
+              }
+            } else {
+              status.textContent = "Incomplete pass. No yards this time.";
+            }
+          } else {
+            gain = 2 + Math.floor(Math.random() * 8);
+            if (Math.random() < 0.025) {
+              endUserDrive("Fumble! The rivals recovered the ball.");
+              return;
+            }
+          }
+          if (gain) {
+            ball += gain;
+            if (ball >= 100) {
+              scoreForUs += 7;
+              endUserDrive(`Touchdown! Your ${kind} went ${gain} yards. +7 points!`);
+              return;
+            }
+            status.textContent = `${kind === "pass" ? "Pass complete" : "Nice run"} for ${gain} yards!`;
+            if (gain >= yardsNeeded) { down = 1; yardsNeeded = 10; }
+            else { down++; yardsNeeded -= gain; }
+          } else {
+            down++;
+          }
+          if (down > 4) {
+            endUserDrive("Turnover on downs. The rivals got the ball.");
+            return;
+          }
+          render();
+        }
+        function kickFieldGoal() {
+          if (isOver || down !== 4 || ball < 50) return;
+          const distance = 117 - ball;
+          const chance = Math.max(0.18, Math.min(0.9, 0.92 - Math.max(0, distance - 25) * 0.014));
+          if (Math.random() < chance) {
+            scoreForUs += 3;
+            endUserDrive(`Good kick! You scored a ${distance}-yard field goal. +3 points!`);
+          } else {
+            endUserDrive(`The ${distance}-yard kick missed. The rivals took the ball.`);
+          }
+        }
+        runButton.addEventListener("click", () => playCall("run"));
+        passButton.addEventListener("click", () => playCall("pass"));
+        kickButton.addEventListener("click", kickFieldGoal);
+        puntButton.addEventListener("click", () => { if (!isOver && down === 4) endUserDrive("You punted the ball away."); });
+        document.querySelector("#football-new").addEventListener("click", reset);
+        cleanupGame = () => {};
         reset();
       }
     })();
