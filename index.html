@@ -100,6 +100,16 @@
     .ttt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 300px); margin: auto; }
     .ttt-cell { display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 14px; background: #e9ebff; color: var(--blue); font-size: 2.6rem; font-weight: 850; }
     .ttt-cell[data-mark="O"] { color: #ef885f; }
+    .chess-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 480px); aspect-ratio: 1; margin: auto; overflow: hidden; border: 5px solid #29334c; border-radius: 10px; }
+    .chess-square { display: grid; place-items: center; position: relative; min-width: 0; aspect-ratio: 1; border: 0; padding: 0; font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", system-ui, sans-serif; font-size: clamp(1.35rem, 7vw, 3.2rem); line-height: 1; }
+    .chess-square.light { background: #f0dfc2; color: #263248; }
+    .chess-square.dark { background: #77916e; color: #fff; }
+    .chess-square.selected { box-shadow: inset 0 0 0 4px #f4cb53; }
+    .chess-square.last-move { background-image: linear-gradient(#f4d45a66, #f4d45a66); }
+    .chess-square.legal::after { content: ""; position: absolute; width: 25%; aspect-ratio: 1; border-radius: 50%; background: #25314b70; }
+    .chess-square.legal.has-piece::after { width: 82%; background: transparent; border: 4px solid #d15c4c; }
+    .chess-square.in-check { background-image: radial-gradient(circle, #f04e4eaa 0%, #f04e4e44 65%, transparent 70%); }
+    .chess-toolbar { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
     .howto { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 15px; }
     .tip { padding: 13px; border-radius: 13px; background: #f7f8fd; color: var(--muted); font-size: .87rem; }
     .tip strong { display: block; margin-bottom: 3px; color: var(--ink); }
@@ -114,6 +124,7 @@
       .search button { padding: 9px 11px; }
       .game-card { min-height: 158px; padding: 14px; }
       .panel { padding: 13px; margin-bottom: 35px; } .game-stage { min-height: 260px; padding: 10px; }
+      .chess-board { border-width: 3px; } .chess-square { font-size: clamp(1.25rem, 9vw, 2.6rem); }
       .howto { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
@@ -154,6 +165,7 @@
           <button class="game-card" data-game="2048"><span class="game-icon lavender" aria-hidden="true">🔢</span><strong>2048</strong><span>Slide tiles to add them.</span></button>
           <button class="game-card" data-game="memory"><span class="game-icon peach" aria-hidden="true">🧠</span><strong>Memory Match</strong><span>Find all the matching pairs.</span></button>
           <button class="game-card" data-game="tictactoe"><span class="game-icon yellow" aria-hidden="true">⭕</span><strong>Tic-Tac-Toe</strong><span>Can you beat the computer?</span></button>
+          <button class="game-card" data-game="chess"><span class="game-icon lavender" aria-hidden="true">♟️</span><strong>Chess</strong><span>Play a friend on the same screen.</span></button>
         </div>
       </section>
 
@@ -185,7 +197,7 @@
       const searchForm = document.querySelector("#search-form");
       let cleanupGame = () => {};
       let snakeTimer = null;
-      const titles = { snake: ["Snake", "🐍"], "2048": ["2048", "🔢"], memory: ["Memory Match", "🧠"], tictactoe: ["Tic-Tac-Toe", "⭕"] };
+      const titles = { snake: ["Snake", "🐍"], "2048": ["2048", "🔢"], memory: ["Memory Match", "🧠"], tictactoe: ["Tic-Tac-Toe", "⭕"], chess: ["Chess", "♟️"] };
 
       searchForm.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -209,6 +221,7 @@
         if (name === "2048") start2048();
         if (name === "memory") startMemory();
         if (name === "tictactoe") startTicTacToe();
+        if (name === "chess") startChess();
         panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
       document.querySelectorAll(".game-card").forEach((button) => button.addEventListener("click", () => openGame(button.dataset.game)));
@@ -428,6 +441,218 @@
         document.querySelector("#ttt-restart").addEventListener("click", () => { window.clearTimeout(timer); cells = Array(9).fill(""); finished = false; document.querySelector("#ttt-message").textContent = "Your turn! You are X."; render(); });
         cleanupGame = () => window.clearTimeout(timer);
         render();
+      }
+
+      function startChess() {
+        stage.innerHTML = `<div class="game-content"><div class="game-message" id="chess-message" aria-live="polite">White to move. Tap a piece, then tap where it should go.</div><div class="chess-board" id="chess-board" role="grid" aria-label="Chess board"></div><div class="chess-toolbar"><button class="secondary" id="chess-restart" type="button">New game</button><span class="score">Two players</span></div><p class="game-help">Play with a friend on the same screen. Pawns promote to queens. Castling and en passant are allowed.</p></div>`;
+        const boardElement = document.querySelector("#chess-board");
+        const message = document.querySelector("#chess-message");
+        const glyphs = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+        const files = "abcdefgh";
+        const initial = ["rnbqkbnr", "pppppppp", "........", "........", "........", "........", "PPPPPPPP", "RNBQKBNR"];
+        let position, turn, selected, targets, lastMove, finished;
+
+        function freshPosition() {
+          return {
+            board: initial.map((row) => row.split("")),
+            turn: "w",
+            castling: { K: true, Q: true, k: true, q: true },
+            enPassant: null
+          };
+        }
+        function isWhite(piece) { return piece !== "." && piece === piece.toUpperCase(); }
+        function inside(x, y) { return x >= 0 && x < 8 && y >= 0 && y < 8; }
+        function clonePosition(pos) {
+          return { board: pos.board.map((row) => row.slice()), turn: pos.turn, castling: { ...pos.castling }, enPassant: pos.enPassant && { ...pos.enPassant } };
+        }
+        function findKing(pos, white) {
+          const king = white ? "K" : "k";
+          for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (pos.board[y][x] === king) return { x, y };
+          return null;
+        }
+        function isAttacked(pos, x, y, byWhite) {
+          const board = pos.board;
+          const pawn = byWhite ? "P" : "p";
+          const pawnSourceY = y + (byWhite ? 1 : -1);
+          for (const dx of [-1, 1]) {
+            const sx = x + dx;
+            if (inside(sx, pawnSourceY) && board[pawnSourceY][sx] === pawn) return true;
+          }
+          const knight = byWhite ? "N" : "n";
+          for (const [dx, dy] of [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]]) {
+            const sx = x + dx, sy = y + dy;
+            if (inside(sx, sy) && board[sy][sx] === knight) return true;
+          }
+          const king = byWhite ? "K" : "k";
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const sx = x + dx, sy = y + dy;
+            if ((dx || dy) && inside(sx, sy) && board[sy][sx] === king) return true;
+          }
+          const rays = [
+            { dx: 1, dy: 0, pieces: "RQ" }, { dx: -1, dy: 0, pieces: "RQ" },
+            { dx: 0, dy: 1, pieces: "RQ" }, { dx: 0, dy: -1, pieces: "RQ" },
+            { dx: 1, dy: 1, pieces: "BQ" }, { dx: 1, dy: -1, pieces: "BQ" },
+            { dx: -1, dy: 1, pieces: "BQ" }, { dx: -1, dy: -1, pieces: "BQ" }
+          ];
+          for (const ray of rays) {
+            let sx = x + ray.dx, sy = y + ray.dy;
+            while (inside(sx, sy)) {
+              const piece = board[sy][sx];
+              if (piece !== ".") {
+                if (isWhite(piece) === byWhite && ray.pieces.includes(piece.toUpperCase())) return true;
+                break;
+              }
+              sx += ray.dx; sy += ray.dy;
+            }
+          }
+          return false;
+        }
+        function inCheck(pos, white) {
+          const king = findKing(pos, white);
+          return !king || isAttacked(pos, king.x, king.y, !white);
+        }
+        function applyMove(pos, move) {
+          const next = clonePosition(pos);
+          const piece = next.board[move.from.y][move.from.x];
+          const captured = move.enPassant ? next.board[move.from.y][move.to.x] : next.board[move.to.y][move.to.x];
+          next.board[move.from.y][move.from.x] = ".";
+          if (move.enPassant) next.board[move.from.y][move.to.x] = ".";
+          next.board[move.to.y][move.to.x] = move.promotion || piece;
+          if (piece === "K") { next.castling.K = false; next.castling.Q = false; }
+          if (piece === "k") { next.castling.k = false; next.castling.q = false; }
+          if (move.from.x === 0 && move.from.y === 7 || captured === "R" && move.to.x === 0 && move.to.y === 7) next.castling.Q = false;
+          if (move.from.x === 7 && move.from.y === 7 || captured === "R" && move.to.x === 7 && move.to.y === 7) next.castling.K = false;
+          if (move.from.x === 0 && move.from.y === 0 || captured === "r" && move.to.x === 0 && move.to.y === 0) next.castling.q = false;
+          if (move.from.x === 7 && move.from.y === 0 || captured === "r" && move.to.x === 7 && move.to.y === 0) next.castling.k = false;
+          if (move.castle) {
+            const row = move.from.y;
+            if (move.to.x === 6) { next.board[row][5] = next.board[row][7]; next.board[row][7] = "."; }
+            else { next.board[row][3] = next.board[row][0]; next.board[row][0] = "."; }
+          }
+          next.enPassant = move.doublePawn ? { x: move.from.x, y: (move.from.y + move.to.y) / 2 } : null;
+          next.turn = pos.turn === "w" ? "b" : "w";
+          return next;
+        }
+        function pseudoMoves(pos, x, y) {
+          const board = pos.board, piece = board[y][x], white = isWhite(piece), kind = piece.toUpperCase(), moves = [];
+          const add = (tx, ty, extra = {}) => {
+            if (!inside(tx, ty)) return false;
+            const target = board[ty][tx];
+            if (target !== "." && (isWhite(target) === white || target.toUpperCase() === "K")) return false;
+            moves.push({ from: { x, y }, to: { x: tx, y: ty }, ...extra });
+            return target === ".";
+          };
+          if (kind === "P") {
+            const step = white ? -1 : 1, start = white ? 6 : 1, last = white ? 0 : 7;
+            const oneY = y + step;
+            if (inside(x, oneY) && board[oneY][x] === ".") {
+              add(x, oneY, oneY === last ? { promotion: white ? "Q" : "q" } : {});
+              const twoY = y + 2 * step;
+              if (y === start && board[twoY][x] === ".") add(x, twoY, { doublePawn: true });
+            }
+            for (const dx of [-1, 1]) {
+              const tx = x + dx, ty = y + step;
+              if (!inside(tx, ty)) continue;
+              const target = board[ty][tx];
+              if (target !== "." && isWhite(target) !== white && target.toUpperCase() !== "K") add(tx, ty, ty === last ? { promotion: white ? "Q" : "q" } : {});
+              else if (pos.enPassant && pos.enPassant.x === tx && pos.enPassant.y === ty) add(tx, ty, { enPassant: true });
+            }
+          } else if (kind === "N") {
+            for (const [dx, dy] of [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]]) add(x + dx, y + dy);
+          } else if (kind === "B" || kind === "R" || kind === "Q") {
+            const dirs = [];
+            if (kind !== "B") dirs.push([1,0],[-1,0],[0,1],[0,-1]);
+            if (kind !== "R") dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+            for (const [dx, dy] of dirs) {
+              let tx = x + dx, ty = y + dy;
+              while (add(tx, ty)) { tx += dx; ty += dy; }
+            }
+          } else if (kind === "K") {
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) add(x + dx, y + dy);
+            const row = white ? 7 : 0, enemy = !white;
+            if (x === 4 && y === row && !isAttacked(pos, 4, row, enemy)) {
+              const kingSide = white ? pos.castling.K : pos.castling.k;
+              const queenSide = white ? pos.castling.Q : pos.castling.q;
+              const rook = white ? "R" : "r";
+              if (kingSide && board[row][7] === rook && board[row][5] === "." && board[row][6] === "." &&
+                  !isAttacked(pos, 5, row, enemy) && !isAttacked(pos, 6, row, enemy)) add(6, row, { castle: true });
+              if (queenSide && board[row][0] === rook && board[row][1] === "." && board[row][2] === "." && board[row][3] === "." &&
+                  !isAttacked(pos, 3, row, enemy) && !isAttacked(pos, 2, row, enemy)) add(2, row, { castle: true });
+            }
+          }
+          return moves;
+        }
+        function legalMoves(pos, x, y) {
+          const piece = pos.board[y][x];
+          if (piece === "." || isWhite(piece) !== (pos.turn === "w")) return [];
+          return pseudoMoves(pos, x, y).filter((move) => !inCheck(applyMove(pos, move), pos.turn === "w"));
+        }
+        function allLegalMoves(pos) {
+          const moves = [];
+          for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+            if (pos.board[y][x] !== "." && isWhite(pos.board[y][x]) === (pos.turn === "w")) moves.push(...legalMoves(pos, x, y));
+          }
+          return moves;
+        }
+        function squareName(x, y) { return `${files[x]}${8 - y}`; }
+        function updateStatus() {
+          const checked = inCheck(position, position.turn === "w");
+          const movesLeft = allLegalMoves(position).length;
+          if (!movesLeft) {
+            finished = true;
+            message.textContent = checked
+              ? `Checkmate! ${position.turn === "w" ? "Black" : "White"} wins.`
+              : "Stalemate! The game is a draw.";
+          } else {
+            message.textContent = `${position.turn === "w" ? "White" : "Black"} to move${checked ? " — check!" : ""}. Tap a piece, then tap a highlighted square.`;
+          }
+        }
+        function render() {
+          const checkedKing = inCheck(position, position.turn === "w") ? findKing(position, position.turn === "w") : null;
+          boardElement.innerHTML = "";
+          for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+            const piece = position.board[y][x], square = document.createElement("button");
+            square.type = "button";
+            square.className = `chess-square ${(x + y) % 2 ? "dark" : "light"}`;
+            if (selected && selected.x === x && selected.y === y) square.classList.add("selected");
+            if (lastMove && (lastMove.from.x === x && lastMove.from.y === y || lastMove.to.x === x && lastMove.to.y === y)) square.classList.add("last-move");
+            if (targets.some((move) => move.to.x === x && move.to.y === y)) {
+              square.classList.add("legal");
+              if (piece !== ".") square.classList.add("has-piece");
+            }
+            if (checkedKing && checkedKing.x === x && checkedKing.y === y) square.classList.add("in-check");
+            square.setAttribute("role", "gridcell");
+            square.setAttribute("aria-label", `${squareName(x, y)}${piece === "." ? "" : ` ${isWhite(piece) ? "white" : "black"} ${piece.toUpperCase()}`}${targets.some((move) => move.to.x === x && move.to.y === y) ? ", legal move" : ""}`);
+            square.textContent = glyphs[piece] || "";
+            square.addEventListener("click", () => selectSquare(x, y));
+            boardElement.appendChild(square);
+          }
+        }
+        function selectSquare(x, y) {
+          if (finished) return;
+          const move = targets.find((candidate) => candidate.to.x === x && candidate.to.y === y);
+          if (move) {
+            position = applyMove(position, move);
+            lastMove = move;
+            selected = null; targets = [];
+            updateStatus(); render();
+            return;
+          }
+          const piece = position.board[y][x];
+          if (piece !== "." && isWhite(piece) === (position.turn === "w")) {
+            selected = { x, y }; targets = legalMoves(position, x, y);
+          } else {
+            selected = null; targets = [];
+          }
+          render();
+        }
+        function reset() {
+          position = freshPosition(); selected = null; targets = []; lastMove = null; finished = false;
+          updateStatus(); render();
+        }
+        document.querySelector("#chess-restart").addEventListener("click", reset);
+        cleanupGame = () => {};
+        reset();
       }
     })();
   </script>
